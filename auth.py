@@ -200,19 +200,19 @@ PAGE = """<!DOCTYPE html>
 <title>{title} - WIPOTEC AIO Software</title>
 <style>
 *{{box-sizing:border-box}}
-body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef4f4;font-family:'Segoe UI',Arial,sans-serif;color:#1a1a1a}}
-.box{{width:380px;background:#fff;border-radius:10px;box-shadow:0 8px 30px rgba(0,60,60,.12);overflow:hidden}}
-.bar{{height:5px;background:#009999}}
+body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f2f2f2;font-family:'Segoe UI',Arial,sans-serif;color:#4d4d4d;border-top:4px solid #009aa3}}
+.box{{width:380px;background:#fff;border-radius:2px;box-shadow:0 8px 30px rgba(0,0,0,.08);overflow:hidden}}
+.bar{{height:5px;background:#009aa3}}
 .in{{padding:28px 32px 26px}}
 .logo{{height:34px;display:block;margin-bottom:6px}}
 .sub{{color:#8c8c8c;margin:0 0 22px;font-size:14px}}
-h1{{font-size:18px;font-weight:600;margin:0 0 6px}}
+h1{{font-size:24px;font-weight:300;margin:0 0 6px;color:#4d4d4d}} h1 b{{color:#009aa3;font-weight:600}}
 p.info{{font-size:13px;color:#555;margin:0 0 16px;line-height:1.45}}
 label{{display:block;font-size:13px;color:#444;margin:12px 0 5px}}
 input{{width:100%;padding:10px 12px;border:1px solid #c9d6d6;border-radius:6px;font-size:15px;font-family:inherit}}
-input:focus{{outline:none;border-color:#009999;box-shadow:0 0 0 3px rgba(0,153,153,.15)}}
-button{{width:100%;margin-top:20px;padding:11px;border:0;border-radius:6px;background:#009999;color:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}}
-button:hover{{background:#007f7f}}
+input:focus{{outline:none;border-color:#009aa3;box-shadow:0 0 0 3px rgba(0,154,163,.15)}}
+button{{width:100%;margin-top:20px;padding:11px;border:0;border-radius:2px;background:#009aa3;color:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}}
+button:hover{{background:#006b70}}
 .err{{background:#fbeaec;color:#b02a37;border-radius:6px;padding:9px 12px;font-size:13px;margin-bottom:6px}}
 .foot{{margin-top:18px;font-size:12px;color:#9aa;text-align:center}}
 </style></head>
@@ -233,7 +233,7 @@ def _login_page(next_url: str, error: str = "", username: str = "") -> HTMLRespo
     err = f'<div class="err">{html.escape(error)}</div>' if error else ""
     if not load_users():
         err = '<div class="err">No user accounts have been set up yet. Contact your administrator.</div>'
-    body = f"""<h1>Sign in</h1>{err}
+    body = f"""<h1><b>Sign in</b></h1>{err}
 <form method="post" action="/login">
 <input type="hidden" name="next" value="{html.escape(next_url)}">
 <label for="u">Username</label><input id="u" name="username" value="{html.escape(username)}" autocomplete="username" autofocus required>
@@ -244,7 +244,7 @@ def _login_page(next_url: str, error: str = "", username: str = "") -> HTMLRespo
 
 def _set_password_page(next_url: str, name: str, error: str = "") -> HTMLResponse:
     err = f'<div class="err">{html.escape(error)}</div>' if error else ""
-    body = f"""<h1>Choose your password</h1>
+    body = f"""<h1><b>Choose</b> your password</h1>
 <p class="info">Welcome, {html.escape(name)}. Please choose your own password to replace the temporary one.
 It is kept only on this PC.</p>{err}
 <form method="post" action="/set-password">
@@ -361,7 +361,7 @@ def user_badge(request: Request, tool_page: bool = False) -> bytes:
     signed_in = bool(sess and not sess["must_change"])
     if not signed_in and not tool_page:
         return b""
-    link = 'color:#009999;text-decoration:none'
+    link = 'color:#009aa3;text-decoration:none'
     where = "bottom:8px;left:10px" if tool_page else "top:8px;right:10px"
     parts = []
     if tool_page:

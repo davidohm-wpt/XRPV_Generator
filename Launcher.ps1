@@ -15,8 +15,8 @@ $status  = Join-Path $env:TEMP 'xrpv_launch_status.txt'
 $version = 'unknown'
 try { $version = (Get-Content (Join-Path $dir 'VERSION.txt') -TotalCount 1).Trim() } catch { }
 
-$teal      = [System.Drawing.Color]::FromArgb(0, 153, 153)
-$tealDark  = [System.Drawing.Color]::FromArgb(0, 110, 110)
+$teal      = [System.Drawing.Color]::FromArgb(0, 154, 163)
+$tealDark  = [System.Drawing.Color]::FromArgb(0, 107, 112)
 $ink       = [System.Drawing.Color]::FromArgb(26, 26, 26)
 $muted     = [System.Drawing.Color]::FromArgb(140, 140, 140)
 $track     = [System.Drawing.Color]::FromArgb(230, 238, 238)

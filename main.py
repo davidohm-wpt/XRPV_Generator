@@ -210,6 +210,14 @@ async def bye(request: Request):
     return {"ok": True}
 
 
+# WIPOTEC look for the certificate forms (added here, so forms synced from elsewhere need
+# no change): the grey page of wipotec.com and its teal line along the top. Never printed.
+FORM_PAGES = {"/index.html", "/preventive-maintenance.html", "/radiation-safety.html",
+              "/xray-installation.html", "/cwcr.html", "/commissioning.html"}
+FORM_THEME = (b"<style>@media screen{body{background:#f2f2f2!important}"
+              b"body::before{content:'';position:fixed;left:0;right:0;top:0;height:4px;background:#009aa3;z-index:2147483000}}</style>")
+
+
 @app.middleware("http")
 async def no_cache_for_pages(request, call_next):
     """Always serve the HTML pages fresh (so a new version shows up without a hard refresh)
@@ -224,7 +232,10 @@ async def no_cache_for_pages(request, call_next):
             if b"</body>" in body:
                 # The X-Ray Comparison page sends its own heartbeat (app.js).
                 own_heartbeat = path.startswith("/xr-compare/")
-                extra = auth.user_badge(request, tool_page) + (b"" if own_heartbeat else HEARTBEAT_SCRIPT)
+                # The home page shows the signed-in user in its own header.
+                badge = b"" if path in ("/", "/home.html") else auth.user_badge(request, tool_page)
+                theme = FORM_THEME if path in FORM_PAGES else b""
+                extra = theme + badge + (b"" if own_heartbeat else HEARTBEAT_SCRIPT)
                 body = body.replace(b"</body>", extra + b"</body>", 1)
             headers = {k: v for k, v in response.headers.items() if k.lower() not in ("content-length", "etag")}
             return Response(content=body, status_code=response.status_code, headers=headers)
@@ -284,6 +295,14 @@ def serve_favicon():
 @app.get("/version")
 def get_version():
     return {"version": read_version()}
+
+
+@app.get("/logo.png")
+def serve_logo():
+    """The WIPOTEC logo used in the reports, as a picture for the home page."""
+    import base64
+    data = base64.b64decode(LOGO_HEADER_URI.split(",", 1)[1])
+    return Response(content=data, media_type="image/png", headers={"Cache-Control": "max-age=3600"})
 
 
 class ProductSphere(BaseModel):
