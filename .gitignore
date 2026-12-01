@@ -115,6 +115,8 @@ server.pid
 local_accounts.json
 # Spare Part On Hand data of this PC (stock, requests, history, attachments)
 spare_data/
+# Service Report automatic numbers used on this PC
+service_report_counter.json
 *.json.tmp
 Manage_Users.bat
 manage_users.py

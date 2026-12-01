@@ -111,6 +111,7 @@ import auth  # sign-in (users.json + local_accounts.json)
 from xray_compare import router as xr_compare_router  # X-Ray Comparison tool (Tools section)
 from spare_part import router as spare_part_router  # Spare Part On Hand (Tools section)
 from admin_users import router as admin_users_router  # User Accounts page (Admin section, Developers only)
+from service_report import router as sr_router  # WIPOTEC Service Report (SR) form + PDF
 
 # --- Logging setup ---
 LOG_PATH = BASE_DIR / "pv_server.log"
@@ -133,6 +134,7 @@ app.include_router(auth.router)
 app.include_router(xr_compare_router)
 app.include_router(spare_part_router)
 app.include_router(admin_users_router)
+app.include_router(sr_router)
 
 
 # ============================================================
@@ -213,7 +215,7 @@ async def bye(request: Request):
 # WIPOTEC look for the certificate forms (added here, so forms synced from elsewhere need
 # no change): the grey page of wipotec.com and its teal line along the top. Never printed.
 FORM_PAGES = {"/index.html", "/preventive-maintenance.html", "/radiation-safety.html",
-              "/xray-installation.html", "/cwcr.html", "/commissioning.html"}
+              "/xray-installation.html", "/cwcr.html", "/commissioning.html", "/service-report.html"}
 FORM_THEME = (b"<style>@media screen{body{background:#f2f2f2!important}"
               b"body::before{content:'';position:fixed;left:0;right:0;top:0;height:4px;background:#009aa3;z-index:2147483000}}</style>")
 

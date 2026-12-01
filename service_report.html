@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Service Report Form</title>
+  <link rel="icon" href="/favicon.ico">
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 20px; background-color: #f2f2f2; color: #333; }
+    .container { max-width: 1100px; margin: auto; background: #fff; padding: 30px; border-radius: 2px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
+    .form-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #009aa3; padding-bottom: 10px; margin-bottom: 20px; }
+    .form-header h2 { color: #4d4d4d; margin: 0; font-weight: 300; font-size: 26px; }
+    .form-header h2 b { color: #009aa3; font-weight: 600; } .form-header h2 .sl { color: #009aa3; }
+    .form-header img { height: 34px; width: auto; }
+    h3 { color: #009aa3; border-bottom: 2px solid #009aa3; padding-bottom: 5px; margin-top: 28px; font-weight: 600; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 12px; }
+    .grid-4 > *, .grid-3 > *, .grid-2 > * { min-width: 0; }
+    .span-2 { grid-column: span 2; }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; }
+    label { font-size: 11px; font-weight: bold; margin-bottom: 4px; color: #555; }
+    label .required-mark { color: #dc3545; margin-left: 2px; }
+    input, select, textarea { padding: 7px 10px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-family: inherit; }
+    input.input-error, select.input-error, .work-grid.input-error { border-color: #dc3545; background-color: #fff5f5; }
+    .card-box { border: 1px solid #d0d0d0; padding: 15px; border-radius: 6px; background: #fff; margin-bottom: 15px; }
+    .intro { font-size: 12px; color: #666; margin: -4px 0 10px; }
+    .muted { font-size: 11px; color: #888; }
+    .btn-add { background: #009aa3; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    .btn-add:hover { background: #006b70; }
+    .btn-grey { background: #6c757d; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+    .btn-remove { background: #dc3545; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+    .work-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; border: 1px solid transparent; border-radius: 6px; padding: 2px; }
+    .work-grid label.wk { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 10px; border: 1px solid #d5e3e3; border-radius: 6px; font-size: 13px; font-weight: 600; color: #333; cursor: pointer; background: #fafdfd; }
+    .work-grid label.wk input { width: 16px; height: 16px; margin: 0; accent-color: #009aa3; }
+    .work-grid label.wk.on { border-color: #009aa3; background: #e6f5f6; color: #006b70; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .tbl th { background: #e6f5f6; color: #006b70; text-align: left; padding: 6px 8px; border: 1px solid #cfe3e3; font-size: 11px; }
+    .tbl td { padding: 4px 6px; border: 1px solid #e3eaea; vertical-align: middle; }
+    .tbl input, .tbl select { width: 100%; font-size: 12px; padding: 5px 6px; }
+    .tbl td.x { width: 34px; text-align: center; }
+    .tbl td.ck { width: 70px; text-align: center; }
+    .tbl td.ck input { width: 16px; height: 16px; accent-color: #009aa3; }
+    .hours { display: inline-block; margin-top: 21px; font-weight: bold; font-size: 13px; padding: 7px 10px; border-radius: 4px; background: #f4f4f4; color: #777; }
+    .hours.ok { background: #e6f5f6; color: #006b70; }
+    .photo-item { border:1px solid #d0d0d0; border-radius:6px; padding:8px; margin-bottom:10px; display:flex; gap:10px; align-items:flex-start; }
+    .photo-item img { width:140px; height:100px; object-fit:cover; border-radius:4px; border:1px solid #ccc; }
+    .photo-item textarea { flex:1; }
+    .signature-canvas { border: 1px dashed #999; border-radius: 4px; touch-action: none; background: #fff; max-width: 100%; display: block; margin: 0 auto; cursor: crosshair; }
+    #form-message { display: none; margin-top: 16px; padding: 10px 14px; border-radius: 6px; font-size: 13px; font-weight: bold; }
+    #form-message.error { display: block; background: #fdecea; color: #b02a37; border: 1px solid #f5c2c7; }
+    #form-message.info { display: block; background: #e6f5f6; color: #006b70; border: 1px solid #b3dede; }
+    button.btn-submit { background: #009aa3; color: white; padding: 14px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; margin-top: 25px; }
+    button.btn-submit:hover { background: #006b70; }
+    button.btn-submit:disabled { background: #9bc6c8; cursor: not-allowed; }
+    .hdr-left { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+    .home-card { display:inline-flex; align-items:center; gap:12px; padding:10px 22px 10px 14px; background:#fff; border:2px solid #009aa3; border-radius:12px; color:#009aa3; text-decoration:none; transition:background .15s, color .15s; }
+    .home-card svg { width:30px; height:30px; flex:none; }
+    .home-card span { display:flex; flex-direction:column; line-height:1.15; }
+    .home-card b { font-size:18px; font-weight:700; }
+    .home-card small { font-size:11px; font-weight:600; opacity:.75; }
+    .home-card:hover { background:#009aa3; color:#fff; }
+    @media (max-width: 800px) { .grid-4, .grid-3, .grid-2, .work-grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="form-header">
+    <div class="hdr-left"><a class="home-card" href="/" title="Back to the home menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10"/></svg><span><b>Home</b><small>Back to menu</small></span></a><h2><span class="sl">/</span><b>Service</b> Report</h2></div>
+    <img src="/logo.png" alt="WIPOTEC" onerror="this.style.display='none'">
+  </div>
+
+  <h3>Report</h3>
+  <div class="card-box">
+    <div class="grid-4">
+      <div class="form-group"><label for="report_no">Service Report No.<span class="required-mark">*</span></label><input id="report_no"><span class="muted" style="margin-top:3px;">Automatic for now - you can change it.</span></div>
+      <div class="form-group"><label for="order_no">Order No.</label><input id="order_no"></div>
+      <div class="form-group"><label for="po_no">PO No.</label><input id="po_no"></div>
+      <div class="form-group"><label for="job_status">Job Status</label><select id="job_status"></select></div>
+    </div>
+    <div class="muted" id="company_line"></div>
+  </div>
+
+  <h3>Customer</h3>
+  <div class="card-box"><div class="grid-4" id="customer_fields"></div></div>
+
+  <h3>Today's Work</h3>
+  <div class="card-box">
+    <p class="intro">Tick everything you did at the customer today.<span class="required-mark" style="color:#dc3545;">*</span></p>
+    <div class="work-grid" id="work_grid"></div>
+    <div class="form-group" id="work_other_box" style="display:none;margin-top:10px;max-width:420px;"><label for="work_other">Other work</label><input id="work_other" placeholder="Describe the other work"></div>
+    <div class="grid-4" style="margin-top:16px;">
+      <div class="form-group"><label for="service_date">Service Date<span class="required-mark">*</span></label><input type="date" id="service_date"></div>
+      <div class="form-group"><label for="start_time">Start</label><input type="datetime-local" id="start_time" oninput="calcHours()"></div>
+      <div class="form-group"><label for="end_time">End</label><input type="datetime-local" id="end_time" oninput="calcHours()"></div>
+      <div><span class="hours" id="hours">Working time —</span></div>
+    </div>
+    <div class="form-group" style="margin-bottom:12px;"><label for="description">Description of Work</label><textarea id="description" rows="4" placeholder="What was done today, findings, results"></textarea></div>
+    <div class="form-group"><label for="tech_remarks">Technician Remarks</label><textarea id="tech_remarks" rows="3" placeholder="Recommendations, things the customer should do, follow-up"></textarea></div>
+  </div>
+
+  <h3>Devices and Services</h3>
+  <div class="card-box">
+    <p class="intro">One row per machine serviced today.</p>
+    <table class="tbl" id="dev_table"><thead><tr><th>Serial No.</th><th>Model</th><th>Asset No.</th><th>Location</th><th>Service</th><th>Status</th><th>Remarks</th><th></th></tr></thead><tbody></tbody></table>
+    <button type="button" class="btn-add" style="margin-top:8px;" onclick="addDevice()">+ Add device</button>
+  </div>
+
+  <h3>Parts Used</h3>
+  <div class="card-box">
+    <p class="intro">Type or scan the part number - the description comes from Spare Part On Hand.</p>
+    <datalist id="part_list"></datalist>
+    <table class="tbl" id="part_table"><thead><tr><th style="width:16%">Part No.</th><th>Description</th><th style="width:8%">Qty</th><th style="width:18%">Serial No. of Device</th><th style="width:70px">Cust. Owned</th><th></th></tr></thead><tbody></tbody></table>
+    <button type="button" class="btn-add" style="margin-top:8px;" onclick="addPart()">+ Add part</button>
+  </div>
+
+  <h3>Photos</h3>
+  <div class="card-box">
+    <button type="button" class="btn-grey" onclick="document.getElementById('photo_input').click()">+ Add photos</button>
+    <input type="file" id="photo_input" accept="image/*" multiple style="display:none;" onchange="addPhotos(event)">
+    <span class="muted" style="margin-left:8px;">Optional. Photos are resized automatically.</span>
+    <div id="photos" style="margin-top:10px;"></div>
+  </div>
+
+  <h3>Additional Notes</h3>
+  <div class="card-box"><div class="form-group"><textarea id="additional_notes" rows="3" placeholder="e.g. machines that could not be serviced and why"></textarea></div></div>
+
+  <h3>Acknowledgment</h3>
+  <div class="grid-2">
+    <div class="card-box">
+      <div class="form-group" style="margin-bottom:8px;"><label for="tech_name">Service Technician<span class="required-mark">*</span></label><input id="tech_name"></div>
+      <canvas id="tech_pad" class="signature-canvas" width="460" height="150"></canvas>
+      <div style="margin-top:6px;display:flex;gap:6px;justify-content:space-between;align-items:center;">
+        <span class="muted" id="tech_dt"></span>
+        <span><button type="button" class="btn-grey" onclick="$('tech_up').click()">Import image</button><input type="file" id="tech_up" accept="image/*" style="display:none;" onchange="techPad.handleUpload(event)"> <button type="button" class="btn-remove" onclick="techPad.clear()">Clear</button></span>
+      </div>
+    </div>
+    <div class="card-box">
+      <div class="form-group" style="margin-bottom:8px;"><label for="cust_name">Customer Contact</label><input id="cust_name"></div>
+      <canvas id="cust_pad" class="signature-canvas" width="460" height="150"></canvas>
+      <div style="margin-top:6px;display:flex;gap:6px;justify-content:space-between;align-items:center;">
+        <span class="muted" id="cust_dt"></span>
+        <span><button type="button" class="btn-grey" onclick="$('cust_up').click()">Import image</button><input type="file" id="cust_up" accept="image/*" style="display:none;" onchange="custPad.handleUpload(event)"> <button type="button" class="btn-remove" onclick="custPad.clear()">Clear</button></span>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="btn-submit" id="submit_btn" onclick="submitForm()">Generate Service Report PDF</button>
+  <div id="form-message"></div>
+</div>
+
+<script>
+  const API_BASE_URL = '';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const opts = (list, sel) => list.map(o => `<option${o === sel ? ' selected' : ''}>${esc(o)}</option>`).join('');
+  let CFG = null, PARTS = new Map(), photos = [];
+  const z2 = n => String(n).padStart(2, '0');
+  const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${z2(d.getMonth() + 1)}-${z2(d.getDate())}T${z2(d.getHours())}:${z2(d.getMinutes())}`; };
+
+  // ---------- Today's work ----------
+  function renderWork() {
+    $('work_grid').innerHTML = CFG.work_types.map((w, i) => `<label class="wk"><input type="checkbox" value="${esc(w)}" onchange="workChanged()"> ${esc(w)}</label>`).join('');
+  }
+  function workChanged() {
+    document.querySelectorAll('#work_grid label.wk').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+    $('work_other_box').style.display = selectedWork().includes('Other') ? '' : 'none';
+    $('work_grid').classList.remove('input-error');
+    document.querySelectorAll('#dev_table select.svc').forEach(s => { const cur = s.value; s.innerHTML = svcOptions(cur); });
+  }
+  const selectedWork = () => Array.from(document.querySelectorAll('#work_grid input:checked')).map(i => i.value);
+  const svcOptions = cur => { const list = selectedWork().length ? selectedWork() : CFG.work_types; return '<option value="">-</option>' + list.map(o => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join(''); };
+
+  function calcHours() {
+    const a = $('start_time').value, b = $('end_time').value, el = $('hours');
+    if (!a || !b) { el.textContent = 'Working time —'; el.className = 'hours'; return; }
+    const m = Math.round((new Date(b) - new Date(a)) / 60000);
+    if (m <= 0) { el.textContent = 'End is before start'; el.className = 'hours'; return; }
+    el.textContent = `Working time ${Math.floor(m / 60)} h ${z2(m % 60)} min`; el.className = 'hours ok';
+  }
+
+  // ---------- Devices ----------
+  function addDevice() {
+    const tr = $('dev_table').tBodies[0].insertRow();
+    tr.innerHTML = `<td><input data-k="serial"></td><td><input data-k="model"></td><td><input data-k="asset_no"></td><td><input data-k="location"></td>
+      <td><select data-k="service" class="svc">${svcOptions('')}</select></td>
+      <td><select data-k="status"><option value="">-</option>${opts(CFG.device_status)}</select></td>
+      <td><input data-k="remark"></td><td class="x"><button type="button" class="btn-remove" onclick="this.closest('tr').remove()">✕</button></td>`;
+  }
+
+  // ---------- Parts ----------
+  function addPart() {
+    const tr = $('part_table').tBodies[0].insertRow();
+    tr.innerHTML = `<td><input data-k="part_no" list="part_list" autocomplete="off" oninput="partLookup(this)"></td><td><input data-k="description"></td>
+      <td><input data-k="qty" type="number" min="0" value="1"></td><td><input data-k="device_sn"></td>
+      <td class="ck"><input type="checkbox" data-k="cust_owned"></td><td class="x"><button type="button" class="btn-remove" onclick="this.closest('tr').remove()">✕</button></td>`;
+  }
+  function partLookup(inp) {
+    const d = PARTS.get(inp.value.trim()), desc = inp.closest('tr').querySelector('[data-k="description"]');
+    if (d && (!desc.value || desc.dataset.auto === '1')) { desc.value = d; desc.dataset.auto = '1'; }
+  }
+
+  // ---------- Photos (shrunk to max 1000 px JPEG so the upload stays small) ----------
+  function addPhotos(evt) {
+    Array.from(evt.target.files).forEach(file => {
+      const rd = new FileReader();
+      rd.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const s = Math.min(1, 1000 / Math.max(img.width, img.height));
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          photos.push({ image: cv.toDataURL('image/jpeg', 0.82), comment: '' });
+          renderPhotos();
+        };
+        img.src = e.target.result;
+      };
+      rd.readAsDataURL(file);
+    });
+    evt.target.value = '';
+  }
+  function renderPhotos() {
+    $('photos').innerHTML = photos.map((p, i) => `<div class="photo-item"><img src="${p.image}">
+      <textarea rows="3" placeholder="Caption for photo ${i + 1}" oninput="photos[${i}].comment = this.value">${esc(p.comment)}</textarea>
+      <button type="button" class="btn-remove" onclick="photos.splice(${i},1); renderPhotos();">Remove</button></div>`).join('');
+  }
+
+  // ---------- Signature pads (date & time is noted when someone signs) ----------
+  function createSignaturePad(canvasId, uploadInputId, dtId) {
+    const canvas = $(canvasId), ctx = canvas.getContext('2d');
+    let drawing = false, has = false, uploaded = null, signedAt = '';
+    const bg = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); };
+    const stamp = () => { if (!signedAt) { signedAt = nowLocal(); $(dtId).textContent = 'Signed ' + signedAt.replace('T', ' '); } };
+    bg();
+    const pos = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height }; };
+    canvas.addEventListener('pointerdown', e => { e.preventDefault(); drawing = true; uploaded = null; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+    canvas.addEventListener('pointermove', e => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke(); has = true; stamp(); });
+    window.addEventListener('pointerup', () => { drawing = false; });
+    canvas.addEventListener('pointerleave', () => { drawing = false; });
+    return {
+      clear() { bg(); has = false; uploaded = null; signedAt = ''; $(dtId).textContent = ''; const u = $(uploadInputId); if (u) u.value = ''; },
+      handleUpload(evt) {
+        const f = evt.target.files[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = e => {
+          uploaded = e.target.result;
+          const img = new Image();
+          img.onload = () => { bg(); const s = Math.min(canvas.width / img.width, canvas.height / img.height, 1); const w = img.width * s, h = img.height * s; ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h); };
+          img.src = uploaded; has = true; stamp();
+        };
+        rd.readAsDataURL(f);
+      },
+      getDataUrl() { return !has ? '' : (uploaded || canvas.toDataURL('image/png')); },
+      signedAt() { return has ? signedAt : ''; }
+    };
+  }
+  const techPad = createSignaturePad('tech_pad', 'tech_up', 'tech_dt');
+  const custPad = createSignaturePad('cust_pad', 'cust_up', 'cust_dt');
+
+  // ---------- Init ----------
+  async function init() {
+    try { CFG = await (await fetch(`${API_BASE_URL}/sr-config`)).json(); }
+    catch (e) { showMessage('Could not load the form from the server. Please open WIPOTEC AIO Software again.', 'error'); return; }
+    $('report_no').value = CFG.next_no;
+    $('job_status').innerHTML = opts(CFG.job_status);
+    $('company_line').textContent = `Report issued by ${CFG.company.name}, ${CFG.company.lines.join(', ')} · T ${CFG.company.phone} · ${CFG.company.email}`;
+    $('customer_fields').innerHTML = CFG.customer_fields.map(f => `<div class="form-group${f.key === 'company' || f.key === 'address' ? ' span-2' : ''}"><label for="cu_${f.key}">${esc(f.label)}${f.key === 'company' ? '<span class="required-mark">*</span>' : ''}</label><input id="cu_${f.key}"></div>`).join('');
+    renderWork();
+    const today = nowLocal();
+    $('service_date').value = today.slice(0, 10);
+    $('start_time').value = today.slice(0, 10) + 'T08:30';
+    addDevice(); addPart();
+    try {
+      const parts = await (await fetch(`${API_BASE_URL}/sr-parts`)).json();
+      parts.forEach(p => PARTS.set(p.p, p.d));
+      $('part_list').innerHTML = parts.map(p => `<option value="${esc(p.p)}">${esc(p.d)}</option>`).join('');
+    } catch (e) {}
+    try { const me = await (await fetch('/api/me')).json(); if (me && me.name) $('tech_name').value = me.name; } catch (e) {}
+  }
+
+  // ---------- Submit ----------
+  function showMessage(text, type = 'error') { const b = $('form-message'); b.textContent = text; b.className = type; }
+  function validate() {
+    const missing = [];
+    [['report_no', 'Service Report No.'], ['cu_company', 'Company'], ['service_date', 'Service Date'], ['tech_name', 'Service Technician']].forEach(([id, label]) => {
+      const el = $(id); el.classList.remove('input-error'); if (!el.value.trim()) { el.classList.add('input-error'); missing.push(label); }
+    });
+    if (!selectedWork().length) { $('work_grid').classList.add('input-error'); missing.push("Today's Work"); }
+    return missing;
+  }
+  const rows = id => Array.from($(id).tBodies[0].rows).map(tr => {
+    const o = {}; tr.querySelectorAll('[data-k]').forEach(el => { o[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; }); return o;
+  });
+  async function submitForm() {
+    showMessage('', 'none');
+    if (!CFG) { showMessage('The form has not loaded. Please refresh the page.', 'error'); return; }
+    const missing = validate();
+    if (missing.length) {
+      showMessage(`Please fill in the required fields before generating the PDF: ${missing.join(', ')}`, 'error');
+      const first = document.querySelector('.input-error'); if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const v = id => $(id).value;
+    const customer = {}; CFG.customer_fields.forEach(f => { customer[f.key] = v('cu_' + f.key); });
+    const payload = {
+      report_no: v('report_no'), order_no: v('order_no'), po_no: v('po_no'), customer,
+      service_date: v('service_date'), start_time: v('start_time'), end_time: v('end_time'), job_status: v('job_status'),
+      work_types: selectedWork(), work_other: v('work_other'), description: v('description'), tech_remarks: v('tech_remarks'),
+      devices: rows('dev_table'), parts: rows('part_table'), photos, additional_notes: v('additional_notes'),
+      tech_name: v('tech_name'), tech_signature: techPad.getDataUrl(), tech_datetime: techPad.signedAt(),
+      cust_name: v('cust_name'), cust_signature: custPad.getDataUrl(), cust_datetime: custPad.signedAt()
+    };
+    const btn = $('submit_btn'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Generating PDF...';
+    try {
+      const response = await fetch(`${API_BASE_URL}/generate-sr-pdf`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!response.ok) {
+        let detail = `Server returned status ${response.status}`;
+        try { const j = await response.json(); detail = j.detail ? (typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail)) : detail; } catch (e) {}
+        showMessage(`Failed to generate PDF: ${detail}`, 'error');
+        return;
+      }
+      const cd = response.headers.get('Content-Disposition') || '';
+      let name = 'Service_Report.pdf';
+      const m = cd.match(/filename\*=UTF-8''([^;]+)/i) || cd.match(/filename="?([^";]+)"?/i);
+      if (m) { try { name = decodeURIComponent(m[1]); } catch (e) { name = m[1]; } }
+      const blob = await response.blob(), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+      showMessage(`PDF generated: ${name}`, 'info');
+    } catch (err) {
+      showMessage(`Could not connect to the server: ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = label;
+    }
+  }
+
+  init();
+</script>
+<script>
+/* Always open Home as a fresh address so a cached old home page is never shown */
+document.querySelectorAll('a[href="/"]').forEach(function(a){ a.href = '/?v=' + Date.now(); });
+</script>
+</body>
+</html>
