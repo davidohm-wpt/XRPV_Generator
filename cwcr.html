@@ -105,8 +105,11 @@
   .badge.pass{background:var(--green-tint); color:var(--green);}
   .badge.fail{background:var(--red-tint); color:var(--red);}
   .badge.wait{background:var(--line); color:var(--ink); opacity:.55;}
-  .due-flag{color:var(--red); font-weight:700;}
-  @media print{ .due-flag{color:inherit; font-weight:inherit;} }
+  /* v1.2.2: input selectors added — ".tbl input" used to override the colour, so the flag never showed */
+  .due-flag, .tbl input.due-flag{color:var(--red); font-weight:700;}
+  .due-warn, .tbl input.due-warn{color:#d97706; font-weight:700;}
+  .due-ok, .tbl input.due-ok{color:#15803d; font-weight:700;}
+  @media print{ .due-flag, .due-warn, .due-ok, .tbl input.due-flag, .tbl input.due-warn, .tbl input.due-ok{color:inherit; font-weight:inherit;} }
 
   .callout{display:flex; gap:10px; align-items:flex-start; background:var(--teal-tint); border:1px solid var(--teal); border-radius:8px; padding:12px 14px; font-size:12.5px; color:var(--teal-dark); margin-bottom:18px;}
   .callout b{display:block; margin-bottom:2px;}
@@ -118,6 +121,13 @@
   .btn-sm:hover{border-color:var(--teal);}
   .btn-sm:disabled{opacity:.4; cursor:not-allowed;}
   .btn-sm.danger{color:var(--red);}
+  .btn-sm.solid-good{background:var(--teal-dark); border-color:var(--teal-dark); color:#fff;}
+  .btn-sm.solid-good:hover{background:var(--teal); border-color:var(--teal);}
+  .btn-sm.solid-danger{background:var(--red); border-color:var(--red); color:#fff;}
+  .btn-sm.solid-danger:hover{filter:brightness(1.1);}
+  .rd-wrap{display:flex; align-items:center; gap:4px;}
+  .rd-btn{width:30px; height:30px; flex:none; border:1px solid var(--line); background:var(--paper); color:var(--teal-dark); border-radius:6px; font-size:16px; font-weight:700; cursor:pointer; line-height:1;}
+  .rd-btn:hover{border-color:var(--teal);}
   .cap-note{font-size:11px; opacity:.5;}
 
   .diagram-wrap{display:flex; justify-content:center; margin-bottom:18px;}
@@ -155,7 +165,7 @@
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:16px;">
-      <span id="versionBadge" style="font-size:11px; font-weight:700; color:var(--teal-dark); background:var(--teal-tint); border-radius:5px; padding:3px 9px;">v1.2</span>
+      <span id="versionBadge" style="font-size:11px; font-weight:700; color:var(--teal-dark); background:var(--teal-tint); border-radius:5px; padding:3px 9px;">v1.2.2.1</span>
       <div class="doc-no">Document No.<br><span id="docNoDisplay">—</span></div>
     </div>
   </div>
@@ -164,9 +174,10 @@
   <div id="stepBody"></div>
 
   <div class="footer-nav no-print">
-    <button class="btn btn-ghost" id="btnBack">← Back</button>
+    <div></div>
     <div style="display:flex; gap:10px;">
       <button class="btn btn-print" id="btnPrint">🖨 Preview</button>
+      <button class="btn btn-ghost" id="btnBack">Back</button>
       <button class="btn btn-primary" id="btnNext">Next →</button>
     </div>
   </div>
@@ -353,6 +364,21 @@
      Legal for Trade (Yes/No) added to Machine Info for both businesses.
      Tolerance engine unchanged (XIII/XII by Measuring Range) for both,
      plus a floating-point guard so a reading exactly on the limit passes.
+   v1.2.1 — Back button moved beside Next; checklist bulk buttons renamed
+     "Good All" / "Clear All" with filled colours; Test Load slots start
+     empty and every test weight is formatted to the d value (Display
+     Value) decimals; Reading has −/+ buttons stepping by d (empty Reading
+     starts from the Test Load); Customer Signature removed. PDF: Business
+     row hidden, Eccentricity diagram added, Summary on its own last page
+     anchored to the bottom with the Service Technician Signature last.
+   v1.2.2 — Test Kit Due Date colours on screen: red ≤ 30 days, orange
+     ≤ 60 days, green > 60 days (not printed). PDF: Eccentricity diagram on
+     the left; Summary page shows Company Name / Serial No. / Model and the
+     WIPOTEC Test Kit Information (moved from page 1); Service Technician
+     Signature full width.
+   v1.2.2.1 — PDF Summary page fills the whole A4 sheet (comments box
+     stretches to fill); Service Technician Signature panel split into a
+     Signature slot, a Name box and a Date box with larger text.
    */
 
 /* ============================================================
@@ -424,9 +450,10 @@ function makeCW(){
       newChecklistRow("Reject Position Verification","Product falls correctly to sorting bin")
     ],
     additionalChecklist: [],
-    linearity: { rows:[ makeLoadRow(0), makeLoadRow(75), makeLoadRow(225), makeLoadRow(750) ] },
-    eccentricity: { testLoad:500, rows:[ {pos:"A",reading:null},{pos:"B",reading:null},{pos:"C",reading:null},{pos:"D",reading:null},{pos:"E",reading:null} ] },
-    repeatability: { testLoad:500, sets:5, rows: Array.from({length:10},()=>({reading:null})) },
+    // v1.2.1: Test Load slots start empty — enter values for the machine at hand
+    linearity: { rows:[ makeLoadRow(null), makeLoadRow(null), makeLoadRow(null), makeLoadRow(null) ] },
+    eccentricity: { testLoad:null, rows:[ {pos:"A",reading:null},{pos:"B",reading:null},{pos:"C",reading:null},{pos:"D",reading:null},{pos:"E",reading:null} ] },
+    repeatability: { testLoad:null, sets:5, rows: Array.from({length:10},()=>({reading:null})) },
     dynamicTests: [ makeDynamicTest() ]
   };
 }
@@ -526,9 +553,40 @@ function evalLoadTest(testLoad, reading, main){
   if (mult === null) return { error, result:"FAIL" };
   return { error, result: Math.abs(error) <= mult*Number(main.eValue) + EPS ? "PASS" : "FAIL" };
 }
+/* v1.2.1: weights are formatted to the d value (Display Value) decimals,
+   e.g. d = 0.1 g → 100 shows as 100.0; Reading −/+ steps by d. */
+function dStep(main){ const d = Number(main.displayValue); return d > 0 ? d : null; }
+function dDecimals(main){
+  const d = dStep(main);
+  if (d === null) { const n = Number(main.decimal); return Number.isFinite(n) && n >= 0 ? n : 0; }
+  const str = String(main.displayValue).trim();
+  if (/e-/i.test(str)) return Number(str.split(/e-/i)[1]) || 0;
+  const dot = str.indexOf(".");
+  return dot < 0 ? 0 : str.length - dot - 1;
+}
+function fmtD(v, main){ return (v === null || v === undefined || v === "" || isNaN(Number(v))) ? "" : Number(v).toFixed(dDecimals(main)); }
+/* format a number <input> to d decimals when the user leaves it */
+function attachDFormat(inp, main, onValue){
+  inp.addEventListener("change", () => {
+    if (inp.value === "") { onValue(null); return; }
+    const v = Number(Number(inp.value).toFixed(dDecimals(main)));
+    inp.value = fmtD(v, main);
+    onValue(v);
+  });
+}
+
 function fmt(v, decimals){
   if (v===null || v===undefined || v==="" || isNaN(v)) return "—";
   return Number(v).toFixed(decimals);
+}
+/* v1.2.2: Test Kit due-date colour (screen only, never printed / generated):
+   ≤ 30 days (or overdue) → red, 31–60 days → orange, > 60 days → green */
+function dueClass(dateStr){
+  const d = daysUntil(dateStr);
+  if (d === null || isNaN(d)) return "";
+  if (d <= 30) return "due-flag";
+  if (d <= 60) return "due-warn";
+  return "due-ok";
 }
 function daysUntil(dateStr){
   if (!dateStr) return null;
@@ -560,7 +618,7 @@ function renderTestKitCard(m){
   card.className = "card";
   card.innerHTML = `
     <h2>WIPOTEC Test Kit Information</h2>
-    <p class="guide-note">Equipment names are free text. Last-entered values (including added/removed rows) are remembered automatically for next time. Due dates within 30 days are flagged in red on screen only (not shown on the printed/PDF report).</p>
+    <p class="guide-note">Equipment names are free text. Last-entered values (including added/removed rows) are remembered automatically for next time. Due Date colour (on screen only, not on the printed/PDF report): <span class="due-flag">red</span> = due within 30 days or overdue, <span class="due-warn">orange</span> = within 60 days, <span class="due-ok">green</span> = more than 60 days away.</p>
     <div style="overflow-x:auto;">
     <table class="tbl">
       <thead><tr><th>Equipment</th><th>Serial Number</th><th>Certificate No.</th><th>Cal. Date</th><th>Due Date</th></tr></thead>
@@ -577,8 +635,7 @@ function renderTestKitCard(m){
   function paintTestKit(){
     kitBody.innerHTML = "";
     m.testKitRows.forEach((item, i) => {
-      const dLeft = daysUntil(item.dueDate);
-      const flagClass = (dLeft !== null && dLeft <= 30) ? "due-flag" : "";
+      const flagClass = dueClass(item.dueDate);
       const row = document.createElement("tr");
       row.innerHTML = `
         <td><input data-tk-idx="${i}" data-tk-field="equipment" value="${item.equipment||''}" placeholder="Equipment name"></td>
@@ -600,8 +657,8 @@ function renderTestKitCard(m){
         m.testKitRows[Number(inp.dataset.tkIdx)][inp.dataset.tkField] = inp.value;
         saveTestKitMemory();
         if (inp.dataset.tkField === "dueDate"){
-          const dLeft = daysUntil(inp.value);
-          inp.classList.toggle("due-flag", dLeft !== null && dLeft <= 30);
+          inp.classList.remove("due-flag", "due-warn", "due-ok");
+          const c = dueClass(inp.value); if (c) inp.classList.add(c);
         }
       });
     });
@@ -663,8 +720,8 @@ function renderChecklistTable(rows){
   toolbar.style.marginTop = "0";
   toolbar.style.marginBottom = "10px";
   toolbar.innerHTML = `
-    <button class="btn-sm" data-bulk-result>Check good all</button>
-    <button class="btn-sm danger" data-bulk-clear>Clear all</button>
+    <button class="btn-sm solid-good" data-bulk-result>Good All</button>
+    <button class="btn-sm solid-danger" data-bulk-clear>Clear All</button>
   `;
   wrap.appendChild(toolbar);
 
@@ -765,8 +822,12 @@ function buildLoadTable(rows, getTestLoad, getDecimal, main, opts={}){
     const label = opts.labelFn ? opts.labelFn(row, i) : (row.pos || row.no || (i+1));
     tr.innerHTML = `
       <td>${label}</td>
-      <td class="tl-cell">${opts.freeTestLoad ? `<div class="cell-with-suffix"><input type="number" step="any" data-tl-idx="${i}" value="${row.testLoad ?? ''}"><span class="unit-label">${main.unit}</span></div>` : ''}</td>
-      <td><div class="cell-with-suffix"><input type="number" step="any" data-reading-idx="${i}" value="${row.reading ?? ''}" placeholder="reading"><span class="unit-label">${main.unit}</span></div></td>
+      <td class="tl-cell">${opts.freeTestLoad ? `<div class="cell-with-suffix"><input type="number" step="${dStep(main) ?? 'any'}" data-tl-idx="${i}" value="${fmtD(row.testLoad, main)}" placeholder="test load"><span class="unit-label">${main.unit}</span></div>` : ''}</td>
+      <td><div class="rd-wrap">
+            <button type="button" class="rd-btn no-print" data-rd-minus="${i}" title="− d">−</button>
+            <div class="cell-with-suffix" style="flex:1;"><input type="number" step="${dStep(main) ?? 'any'}" data-reading-idx="${i}" value="${fmtD(row.reading, main)}" placeholder="reading"><span class="unit-label">${main.unit}</span></div>
+            <button type="button" class="rd-btn no-print" data-rd-plus="${i}" title="+ d">+</button>
+          </div></td>
       <td class="err-cell">—</td>
       <td class="res-cell"><span class="badge wait">—</span></td>
     `;
@@ -777,7 +838,7 @@ function buildLoadTable(rows, getTestLoad, getDecimal, main, opts={}){
   function updateRow(i){
     const row = rows[i];
     const testLoad = getTestLoad(row, i);
-    const decimals = getDecimal();
+    const decimals = dDecimals(main);
     const calc = evalLoadTest(testLoad, row.reading, main);
     const tr = tbody.children[i];
     if (!opts.freeTestLoad){
@@ -796,13 +857,33 @@ function buildLoadTable(rows, getTestLoad, getDecimal, main, opts={}){
       updateRow(i);
     });
   });
+  tbody.querySelectorAll("[data-reading-idx]").forEach(inp => {
+    const i = Number(inp.dataset.readingIdx);
+    attachDFormat(inp, main, v => { rows[i].reading = v; updateRow(i); });
+  });
   tbody.querySelectorAll("[data-tl-idx]").forEach(inp => {
     inp.addEventListener("input", () => {
       const i = Number(inp.dataset.tlIdx);
       rows[i].testLoad = inp.value === "" ? null : Number(inp.value);
       updateRow(i);
     });
+    const i = Number(inp.dataset.tlIdx);
+    attachDFormat(inp, main, v => { rows[i].testLoad = v; updateRow(i); });
   });
+  // −/+ buttons: step the Reading by one d; an empty Reading starts from the Test Load
+  function stepReading(i, dir){
+    const d = dStep(main) ?? Math.pow(10, -dDecimals(main));
+    const row = rows[i];
+    const tl = getTestLoad(row, i);
+    const base = (row.reading !== null && row.reading !== undefined && row.reading !== "") ? Number(row.reading)
+               : (tl !== null && tl !== undefined && tl !== "" ? Number(tl) : 0);
+    const next = Number((base + dir * d).toFixed(dDecimals(main)));
+    row.reading = next;
+    tbody.querySelector(`[data-reading-idx="${i}"]`).value = fmtD(next, main);
+    updateRow(i);
+  }
+  tbody.querySelectorAll("[data-rd-minus]").forEach(b => b.onclick = () => stepReading(Number(b.dataset.rdMinus), -1));
+  tbody.querySelectorAll("[data-rd-plus]").forEach(b => b.onclick = () => stepReading(Number(b.dataset.rdPlus), +1));
   return { el: wrap, updateAll };
 }
 
@@ -1202,12 +1283,23 @@ function renderCWPage(laneIndex){
   }
 
   const eccLoadInput = wrap.querySelector(`#f_lanes_${laneIndex}_cw_eccentricity_testLoad`);
-  if (eccLoadInput && eccHandle) eccLoadInput.addEventListener("input", () => { cw.eccentricity.testLoad = eccLoadInput.value===""?null:Number(eccLoadInput.value); eccHandle.updateAll(); });
+  if (eccLoadInput && eccHandle){
+    eccLoadInput.step = dStep(main) ?? "any"; eccLoadInput.placeholder = "test load"; eccLoadInput.value = fmtD(cw.eccentricity.testLoad, main);
+    eccLoadInput.addEventListener("input", () => { cw.eccentricity.testLoad = eccLoadInput.value===""?null:Number(eccLoadInput.value); eccHandle.updateAll(); });
+    attachDFormat(eccLoadInput, main, v => { cw.eccentricity.testLoad = v; eccHandle.updateAll(); });
+  }
   const repLoadInput = wrap.querySelector(`#f_lanes_${laneIndex}_cw_repeatability_testLoad`);
-  if (repLoadInput && repHandle) repLoadInput.addEventListener("input", () => { cw.repeatability.testLoad = repLoadInput.value===""?null:Number(repLoadInput.value); repHandle.updateAll(); });
+  if (repLoadInput && repHandle){
+    repLoadInput.step = dStep(main) ?? "any"; repLoadInput.placeholder = "test load"; repLoadInput.value = fmtD(cw.repeatability.testLoad, main);
+    repLoadInput.addEventListener("input", () => { cw.repeatability.testLoad = repLoadInput.value===""?null:Number(repLoadInput.value); repHandle.updateAll(); });
+    attachDFormat(repLoadInput, main, v => { cw.repeatability.testLoad = v; repHandle.updateAll(); });
+  }
 
   const unitSelect = wrap.querySelector("#f_mainInfo_unit");
   if (unitSelect) unitSelect.addEventListener("change", () => { state.mainInfo.unit = unitSelect.value; renderStepBody(); });
+  // v1.2.1: d value drives the decimals and the −/+ step of every test table — redraw when it changes
+  const dInput = wrap.querySelector("#f_mainInfo_displayValue");
+  if (dInput) dInput.addEventListener("change", () => { state.mainInfo.displayValue = dInput.value; renderStepBody(); });
 
   bindFields(wrap, () => state);
   return wrap;
@@ -1356,7 +1448,6 @@ function renderReview(){
     </div>
 
     <div class="card" id="testKitHost"></div>
-    <div class="card" id="custSigCard"></div>
     <div class="card" id="techSigCard"></div>
   `;
   wrap.querySelector("#mgcToggle").querySelectorAll("[data-val]").forEach(btn => {
@@ -1364,7 +1455,6 @@ function renderReview(){
   });
 
   wrap.querySelector("#testKitHost").replaceWith(renderTestKitCard(state.mainInfo));
-  renderSignatureBlock(wrap.querySelector("#custSigCard"), fr.customer, "Customer Signature", "finalReview.customer");
   renderSignatureBlock(wrap.querySelector("#techSigCard"), fr.technician, "Service Technician Signature", "finalReview.technician");
 
   bindFields(wrap, () => state);
@@ -1478,7 +1568,8 @@ function updateNextEnabled(){
   let canProceed = true;
   if (step && step.key === "config") canProceed = setupComplete();
   btnNext.disabled = !canProceed;
-  btnNext.textContent = currentStepIndex >= steps.length - 1 ? "Generate" : "Next →";
+  // v1.2.1: Document Setup is never the last step, even before the setup is complete
+  btnNext.textContent = (currentStepIndex >= steps.length - 1 && !(step && step.key === "config")) ? "Generate" : "Next →";
 }
 
 function render(){

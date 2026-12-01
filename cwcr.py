@@ -19,7 +19,7 @@ from assets import LOGO_HEADER_URI, BASE_CSS, content_disposition
 router = APIRouter()
 logger = logging.getLogger("cwcr")
 CWCR_HTML_PATH = Path(__file__).resolve().parent / "cwcr.html"
-CWCR_VERSION = "1.2"
+CWCR_VERSION = "1.2.2.1"
 
 
 @router.get("/cwcr.html")
@@ -148,6 +148,7 @@ HTML_TEMPLATE = r"""
     size: A4;
     margin: 22mm 10mm 12mm 10mm;
     @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: Arial, sans-serif; font-size: 8pt; color: #555; }
+    @bottom-left { content: "CWCR — {{ machine_word }} Calibration Report"; font-family: Arial, sans-serif; font-size: 7pt; color: #888; }
     @top-right { content: element(page-logo); vertical-align: bottom; padding-bottom: 2px; }
   }
   @page :first { margin-top: 12mm; @top-right { content: ""; } }
@@ -160,6 +161,37 @@ HTML_TEMPLATE = r"""
   .bad-text { color: #cc0000; font-weight: bold; }
   .lane-card { margin-bottom: 6px; border: 1px solid #c2d6d6; padding: 4px; background-color: #fafdfd; }
   .lane-title { font-size: 9.5pt; font-weight: bold; color: #009999; margin: 10px 0 4px; border-bottom: 2px solid #009999; padding-bottom: 2px; }
+  .ecc-layout { width: 100%; border-collapse: collapse; }
+  .ecc-layout td { vertical-align: top; padding: 0; }
+  .ecc-table-cell { width: 80%; }
+  .ecc-diagram-cell { width: 20%; text-align: center; padding-right: 6px !important; padding-top: 4px !important; }
+  .ecc-caption { font-size: 6.5pt; color: #666; margin-top: 2px; }
+  /* A4 297mm minus @page margins (22mm + 12mm) = 263mm; keep a little slack so it never spills */
+  .final-page { page-break-before: always; break-before: page; position: relative; height: 258mm; page-break-inside: avoid; }
+  /* ---- v1.2.2.1 full-page Summary ---- */
+  .fp-top { position: absolute; top: 0; left: 0; right: 0; height: 45mm; }
+  .fp-bottom { position: absolute; bottom: 0; left: 0; right: 0; }
+  .fp-head { height: 8mm; box-sizing: border-box; background: #009999; color: #fff; font-weight: bold; font-size: 10pt; padding: 0 3mm; line-height: 8mm; }
+  .fp-info { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 1mm; }
+  .fp-info td { height: 9mm; box-sizing: border-box; border: 1px solid #c2d6d6; padding: 0 3mm; font-size: 9.5pt; vertical-align: middle; white-space: nowrap; overflow: hidden; }
+  .fp-info td.fp-lbl { width: 32%; font-weight: bold; color: #333; background: #f2f8f8; white-space: normal; line-height: 1.15; }
+  .fp-info td.fp-lbl-s { width: 14%; }
+  .fp-val { color: #000; }
+  .fp-sub { position: absolute; left: 0; right: 0; bottom: 0; height: 7mm; line-height: 7mm; font-size: 9.5pt; font-weight: bold; color: #00726f; }
+  .fp-comments { position: absolute; top: 45mm; left: 0; right: 0; box-sizing: border-box; border: 1px solid #c2d6d6; border-left: 3px solid #009999; padding: 3mm; font-size: 9.5pt; line-height: 1.45; white-space: pre-wrap; overflow: hidden; }
+  .fp-kit { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0; }
+  .fp-kit th, .fp-kit td { height: 7mm; box-sizing: border-box; border: 1px solid #c2d6d6; padding: 0 2mm; font-size: 8.5pt; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .fp-kit th { background: #e6f7f7; color: #00726f; font-weight: bold; }
+  .fp-sig { position: absolute; left: 0; right: 0; bottom: 0; height: 56mm; box-sizing: border-box; border: 1px solid #9fc9c9; }
+  .fp-sig-title { height: 8mm; line-height: 8mm; background: #009999; color: #fff; font-weight: bold; font-size: 10pt; padding: 0 3mm; }
+  .fp-sig-grid { width: 100%; border-collapse: separate; border-spacing: 2mm; table-layout: fixed; }
+  .fp-sig-grid td { box-sizing: border-box; border: 1px solid #c2d6d6; background: #fbfefe; vertical-align: top; padding: 1.5mm 3mm; }
+  .fp-sig-slot { width: 60%; height: 44mm; }
+  .fp-field { width: 40%; height: 21mm; }
+  .fp-field-lbl { font-size: 7.5pt; font-weight: bold; color: #00726f; text-transform: uppercase; letter-spacing: 0.6px; }
+  .fp-field-val { font-size: 12pt; font-weight: bold; color: #111; margin-top: 3mm; border-bottom: 1px solid #9aa9a9; padding-bottom: 1mm; min-height: 6mm; }
+  .fp-sig-img { height: 34mm; text-align: center; border-bottom: 1px solid #9aa9a9; }
+  .fp-sig-img img { max-height: 32mm; max-width: 95%; margin-top: 1mm; }
 </style>
 </head>
 <body>
@@ -195,19 +227,10 @@ HTML_TEMPLATE = r"""
       <tr><td class="label-col">Software Version</td><td class="val-col">{{ m.softwareVersion or '—' }}</td><td class="label-col">Model No.</td><td class="val-col">{{ m.modelNumber or '—' }}</td></tr>
       <tr><td class="label-col">Manufacturing Year</td><td class="val-col">{{ m.manufacturingYear or '—' }}</td><td class="label-col">Customer Asset No. / Location</td><td class="val-col">{{ m.location or '—' }}</td></tr>
       <tr><td class="label-col">Measuring Range</td><td class="val-col">{{ m.measuringRange or '—' }} {{ m.unit or '' }}</td><td class="label-col">Display Value</td><td class="val-col">{{ m.displayValue or '—' }} {{ m.unit or '' }}</td></tr>
-      <tr><td class="label-col">Business</td><td class="val-col">{{ business_label }}</td><td class="label-col">Legal for Trade</td><td class="val-col">{{ m.legalForTrade or '—' }}</td></tr>
+      <tr><td class="label-col">Legal for Trade</td><td class="val-col" colspan="3">{{ m.legalForTrade or '—' }}</td></tr>
     </table>
   </div>
 
-  <div class="section-block">
-    <div class="section-header"><span class="slash" style="color:#fff;">/</span> WIPOTEC Test Kit Information</div>
-    <table class="checklist-table">
-      <tr><th>Equipment</th><th>Serial Number</th><th>Certificate No.</th><th>Cal. Date</th><th>Due Date</th></tr>
-      {% for row in test_kit %}
-      <tr><td>{{ row.equipment or '—' }}</td><td>{{ row.serial or '—' }}</td><td>{{ row.cert or '—' }}</td><td>{{ row.calDate or '—' }}</td><td>{{ row.dueDate or '—' }}</td></tr>
-      {% endfor %}
-    </table>
-  </div>
 
   {% macro checklist_table(rows) %}
   <table class="checklist-table">
@@ -277,7 +300,24 @@ HTML_TEMPLATE = r"""
 
   <div class="section-block">
     <div class="section-header"><span class="slash" style="color:#fff;">/</span> Eccentricity Test</div>
-    {{ load_table(lane.cw.eccentricity_rows) }}
+    <table class="ecc-layout"><tr>
+      <td class="ecc-diagram-cell">
+        <svg width="110" height="110" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="82" height="82" fill="#e6f7f7" stroke="#9fbfbf"/>
+          <rect x="94" y="4" width="82" height="82" fill="#e6f7f7" stroke="#9fbfbf"/>
+          <rect x="4" y="94" width="82" height="82" fill="#e6f7f7" stroke="#9fbfbf"/>
+          <rect x="94" y="94" width="82" height="82" fill="#e6f7f7" stroke="#9fbfbf"/>
+          <circle cx="90" cy="90" r="15" fill="#ffffff" stroke="#009999" stroke-width="2"/>
+          <text x="45" y="52" text-anchor="middle" font-family="Arial" font-size="18" font-weight="700" fill="#1a1a1a">E</text>
+          <text x="135" y="52" text-anchor="middle" font-family="Arial" font-size="18" font-weight="700" fill="#1a1a1a">B</text>
+          <text x="45" y="142" text-anchor="middle" font-family="Arial" font-size="18" font-weight="700" fill="#1a1a1a">D</text>
+          <text x="135" y="142" text-anchor="middle" font-family="Arial" font-size="18" font-weight="700" fill="#1a1a1a">C</text>
+          <text x="90" y="96" text-anchor="middle" font-family="Arial" font-size="15" font-weight="700" fill="#00726f">A</text>
+        </svg>
+        <div class="ecc-caption">Test positions</div>
+      </td>
+      <td class="ecc-table-cell">{{ load_table(lane.cw.eccentricity_rows) }}</td>
+    </tr></table>
   </div>
 
   <div class="section-block">
@@ -367,52 +407,64 @@ HTML_TEMPLATE = r"""
   {% endif %}
   {% endfor %}
 
-  <div class="section-block">
-    <div class="section-header"><span class="slash" style="color:#fff;">/</span> Summary</div>
-    <table class="data-table">
-      <tr><td class="label-col">Machine Operate in Good Condition</td>
-          <td class="val-col {% if fr.machineGoodCondition == 'Yes' %}good-text{% elif fr.machineGoodCondition == 'No' %}bad-text{% endif %}" colspan="3"><strong>{{ fr.machineGoodCondition or '—' }}</strong></td></tr>
-      <tr><td class="label-col">Additional Service Comments</td><td class="val-col" colspan="3">{{ fr.additionalComments or '—' }}</td></tr>
-    </table>
-  </div>
+  {# v1.2.2.1: Summary fills the whole final A4 page.
+     Fixed-height blocks (mm) so WeasyPrint and the browser lay it out the same:
+       top    : Summary heading + 3 info rows                         (anchored top)
+       middle : Additional Service Comments box — stretches to fill   (top + bottom set)
+       bottom : Test Kit (heading + header + n rows) + signature panel (anchored bottom)
+     Page content height = 297 − 22 − 12 = 263 mm; 258 mm used for slack. #}
+  {% set kit_n = test_kit|length if test_kit|length > 0 else 1 %}
+  {% set fp_bottom_mm = 82 + 7 * kit_n %}
+  <div class="final-page">
+    <div class="fp-top">
+      <div class="fp-head">/ Summary</div>
+      <table class="fp-info">
+        <tr><td class="fp-lbl">Machine Operate in Good Condition</td>
+            <td class="fp-val {% if fr.machineGoodCondition == 'Yes' %}good-text{% elif fr.machineGoodCondition == 'No' %}bad-text{% endif %}" colspan="3"><strong>{{ fr.machineGoodCondition or '—' }}</strong></td></tr>
+        <tr><td class="fp-lbl">Company Name</td><td class="fp-val" colspan="3">{{ m.companyName or '—' }}</td></tr>
+        <tr><td class="fp-lbl">Serial No.</td><td class="fp-val">{{ m.machineSerial or '—' }}</td>
+            <td class="fp-lbl fp-lbl-s">Model</td><td class="fp-val">{{ m.machineModelType or '—' }}</td></tr>
+      </table>
+      <div class="fp-sub">Additional Service Comments</div>
+    </div>
 
-  <div class="section-block">
-    <table class="signature-table">
-      <tr>
-        <td>
-          <div class="sig-box">
-            <div style="font-weight: bold; color: #009999;">Customer Signature</div>
-            {% if fr.customer.signatureDataUrl %}
-            <div style="height: 50px; display: flex; align-items: flex-end; justify-content: center; margin-top: 6px;">
-              <img src="{{ fr.customer.signatureDataUrl }}" style="max-height: 50px; max-width: 90%;" />
-            </div>
-            {% else %}
-            <div class="sig-line"></div>
-            {% endif %}
-            <div style="margin-top: 3px; font-size: 7.5pt;">( {{ fr.customer.name or '' }} )</div>
-            <div style="font-size: 7pt; color:#666;">{{ fr.customer.date or '' }}</div>
-          </div>
-        </td>
-        <td>
-          <div class="sig-box">
-            <div style="font-weight: bold; color: #009999;">Service Technician Signature</div>
-            {% if fr.technician.signatureDataUrl %}
-            <div style="height: 50px; display: flex; align-items: flex-end; justify-content: center; margin-top: 6px;">
-              <img src="{{ fr.technician.signatureDataUrl }}" style="max-height: 50px; max-width: 90%;" />
-            </div>
-            {% else %}
-            <div class="sig-line"></div>
-            {% endif %}
-            <div style="margin-top: 3px; font-size: 7.5pt;">( {{ fr.technician.name or '' }} )</div>
-            <div style="font-size: 7pt; color:#666;">{{ fr.technician.date or '' }}</div>
-          </div>
-        </td>
-      </tr>
-    </table>
-  </div>
+    <div class="fp-comments" style="bottom: {{ fp_bottom_mm }}mm;">{{ fr.additionalComments or '' }}</div>
 
-  <div class="footer-text">
-    <strong>CWCR — {{ machine_word }} Calibration Report.</strong> Generated by the WIPOTEC Calibration Report Generator.
+    <div class="fp-bottom" style="height: {{ fp_bottom_mm - 5 }}mm;">
+      <div class="fp-head">/ WIPOTEC Test Kit Information</div>
+      <table class="fp-kit">
+        <tr><th style="width:27%">Equipment</th><th style="width:19%">Serial Number</th><th style="width:20%">Certificate No.</th><th style="width:17%">Cal. Date</th><th style="width:17%">Due Date</th></tr>
+        {% for row in test_kit %}
+        <tr><td>{{ row.equipment or '—' }}</td><td>{{ row.serial or '—' }}</td><td>{{ row.cert or '—' }}</td><td>{{ row.calDate or '—' }}</td><td>{{ row.dueDate or '—' }}</td></tr>
+        {% else %}
+        <tr><td colspan="5">—</td></tr>
+        {% endfor %}
+      </table>
+
+      <div class="fp-sig">
+        <div class="fp-sig-title">Service Technician Signature</div>
+        <table class="fp-sig-grid">
+          <tr>
+            <td class="fp-sig-slot" rowspan="2">
+              <div class="fp-field-lbl">Signature</div>
+              <div class="fp-sig-img">
+                {% if fr.technician.signatureDataUrl %}<img src="{{ fr.technician.signatureDataUrl }}" />{% endif %}
+              </div>
+            </td>
+            <td class="fp-field">
+              <div class="fp-field-lbl">Name</div>
+              <div class="fp-field-val">{{ fr.technician.name or '' }}</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="fp-field">
+              <div class="fp-field-lbl">Date</div>
+              <div class="fp-field-val">{{ fr.technician.date or '' }}</div>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
   </div>
 </body>
 </html>
@@ -425,9 +477,24 @@ BUSINESS_LABELS = {
 }
 
 
+def d_decimals(m: dict):
+    """Decimal places of the d value (Display Value); falls back to the Decimal Place field."""
+    d = m.get("displayValue")
+    try:
+        if d not in (None, "") and float(d) > 0:
+            txt = str(d).strip().lower()
+            if "e-" in txt:
+                return int(txt.split("e-")[1])
+            return len(txt.split(".")[1].rstrip()) if "." in txt else 0
+    except (TypeError, ValueError):
+        pass
+    return m.get("decimal")
+
+
 def build_pdf_context(payload: dict) -> dict:
     m = dict(payload.get("mainInfo") or {})
-    decimals = m.get("decimal")
+    # v1.2.1: weights use the d value (Display Value) decimals, e.g. d = 0.1 → 100.0
+    decimals = d_decimals(m)
     business = (payload.get("config") or {}).get("business") or "food"
     is_mail = business == "mail"
     lanes_in = payload.get("lanes") or []
