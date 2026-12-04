@@ -112,6 +112,7 @@ from xray_compare import router as xr_compare_router  # X-Ray Comparison tool (T
 from spare_part import router as spare_part_router  # Spare Part On Hand (Tools section)
 from admin_users import router as admin_users_router  # User Accounts page (Admin section, Developers only)
 from service_report import router as sr_router  # WIPOTEC Service Report (SR) form + PDF
+from cw_updates import router as cw_updates_router  # CW Updates page (Admin section, Developers only)
 
 # --- Logging setup ---
 LOG_PATH = BASE_DIR / "pv_server.log"
@@ -135,6 +136,7 @@ app.include_router(xr_compare_router)
 app.include_router(spare_part_router)
 app.include_router(admin_users_router)
 app.include_router(sr_router)
+app.include_router(cw_updates_router)
 
 
 # ============================================================
